@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pour mon Amour ❤️</title>
+    <style>
+        /* --- STYLE CSS (Le Design) --- */
+        @import url('https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600&family=Nunito:wght@400;600&display=swap');
+
+        body {
+            background-color: #ffe6e9;
+            font-family: 'Nunito', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            color: #d6336c;
+        }
+
+        h1 {
+            font-family: 'Dancing Script', cursive;
+            font-size: 3rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px white;
+            text-align: center;
+        }
+
+        .subtitle {
+            margin-bottom: 30px;
+            font-size: 1.1rem;
+            text-align: center;
+            color: #a61e4d;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 20px;
+            width: 100%;
+            max-width: 800px;
+        }
+
+        /* Style de la carte (flip effect) */
+        .card {
+            background-color: transparent;
+            height: 150px;
+            perspective: 1000px;
+            cursor: pointer;
+        }
+
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+            box-shadow: 0 4px 15px rgba(214, 51, 108, 0.2);
+            border-radius: 15px;
+        }
+
+        .card.is-flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .card.locked {
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+
+        .card-front, .card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            border-radius: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+            box-sizing: border-box;
+        }
+
+        /* Devant de la carte */
+        .card-front {
+            background: white;
+            color: #d6336c;
+            border: 2px solid #fab0c4;
+        }
+
+        .date-number {
+            font-size: 2.5rem;
+            font-weight: bold;
+            font-family: 'Dancing Script', cursive;
+        }
+
+        .month {
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Dos de la carte (Message) */
+        .card-back {
+            background: linear-gradient(135deg, #ff87a9, #d6336c);
+            color: white;
+            transform: rotateY(180deg);
+            overflow-y: auto;
+        }
+
+        .message {
+            font-size: 1rem;
+            line-height: 1.4;
+        }
+
+        .lock-icon {
+            font-size: 1.5rem;
+            margin-top: 10px;
+        }
+
+        /* Masquer les jours supplémentaires par défaut */
+        .hidden-extension {
+            display: none;
+        }
+
+        footer {
+            margin-top: 50px;
+            font-size: 0.8rem;
+            opacity: 0.6;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Mon Calendrier de l'Amour</h1>
+    <p class="subtitle">Un petit mot doux chaque jour en attendant mon retour...</p>
+
+    <div class="calendar-grid" id="calendar">
+        </div>
+
+    <footer>Je t'aime ❤️</footer>
+
+    <script>
+        /* --- CONFIGURATION --- */
+        
+        // 1. Modifie l'année si besoin (là c'est 2026)
+        const YEAR = 2026;
+        const MONTH = 1; // 1 = Février (Janvier est 0 en Javascript)
+
+        // 2. ÉCRIS TES MESSAGES ICI
+        const messages = [
+            { day: 13, text: "Mon amour, va voir dans la chambre du fond dans le carton proche du radiateur." },
+            { day: 14, text: "Joyeuse Saint-Valentin mon amour ! ❤️ Pour fêter cela je te propose que nous allions voir une pieces de théâtre." },
+            { day: 15, text: "Je te souhaite un beau dimanche mon coeur. N'oublie pas que je t'aime plus que tout." },
+            { day: 16, text: "Courage pour ce lundi ! Mon coeur est avec toi." },
+            { day: 17, text: "J'ai hâte de te retrouver." },
+            { day: 18, text: "On a fait plus de la moitié. Je t'aime." },
+            { day: 19, text: "Tu me manques terriblement. ❤️ " },
+            { day: 20, text: "On se retrouves demain je suis impatient de te retrouver." },
+            { day: 21, text: "A ce soir mon amour. Je t'aime fort fort fort." }, // Fin de la semaine 1
+            
+            // Extension (du 22 au 27)
+            { day: 22, text: "Oh mince... c'est prolongé. Mais ça veut dire plus de mots doux !", extended: true },
+            { day: 23, text: "Un nouveau lundi sans toi, mais je reviens vite.", extended: true },
+            { day: 24, text: "Je t'aime plus qu'hier et moins que demain.", extended: true },
+            { day: 25, text: "Tiens bon mon cœur, c'est bientôt fini.", extended: true },
+            { day: 26, text: "Prépare toi, le retour est proche !", extended: true },
+            { day: 27, text: "Je suis là (ou presque) ! ❤️", extended: true }
+        ];
+
+        /* --- LOGIQUE JAVASCRIPT --- */
+
+        const calendarContainer = document.getElementById('calendar');
+        
+        // Vérifier si l'extension est activée via l'URL (ex: monsite.com?prolongation=oui)
+        const urlParams = new URLSearchParams(window.location.search);
+        const isExtended = urlParams.get('prolongation') === 'oui';
+
+        // Date actuelle (pour gérer le verrouillage)
+        //const today = new Date();
+        // Pour tester, tu peux décommenter la ligne suivante et simuler une date :
+        const today = new Date(2026, 1, 21); 
+
+        messages.forEach(item => {
+            // Si c'est une date étendue et qu'on n'a pas activé le mode étendu, on ignore
+            if (item.extended && !isExtended) return;
+
+            const cardDate = new Date(YEAR, MONTH, item.day);
+            // On verrouille si la date du jour est AVANT la date de la carte
+            // On remet les heures à 0 pour comparer uniquement les jours calendaires
+            today.setHours(0,0,0,0);
+            
+            // Logique de verrouillage :
+            // Si aujourd'hui est AVANT la date prévue (cardDate), c'est verrouillé.
+            const isLocked = today < cardDate; 
+
+            // Création du HTML de la carte
+            const cardElement = document.createElement('div');
+            cardElement.className = 'card' + (isLocked ? ' locked' : '');
+            
+            cardElement.innerHTML = `
+                <div class="card-inner">
+                    <div class="card-front">
+                        <span class="date-number">${item.day}</span>
+                        <span class="month">Février</span>
+                        ${isLocked ? '<div class="lock-icon">🔒</div>' : ''}
+                    </div>
+                    <div class="card-back">
+                        <p class="message">${item.text}</p>
+                    </div>
+                </div>
+            `;
+
+            // Ajout de l'événement clic
+            cardElement.addEventListener('click', function() {
+                if (!isLocked) {
+                    this.classList.toggle('is-flipped');
+                } else {
+                    alert("Pas de triche ! Attends la date du " + item.day + " février ! 😜");
+                }
+            });
+
+            calendarContainer.appendChild(cardElement);
+        });
+
+    </script>
+</body>
+</html>
