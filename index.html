@@ -182,9 +182,9 @@
         const isExtended = urlParams.get('prolongation') === 'oui';
 
         // Date actuelle (pour gérer le verrouillage)
-        //const today = new Date();
+        const today = new Date();
         // Pour tester, tu peux décommenter la ligne suivante et simuler une date :
-        const today = new Date(2026, 1, 21); 
+        //const today = new Date(2026, 1, 21); 
 
         messages.forEach(item => {
             // Si c'est une date étendue et qu'on n'a pas activé le mode étendu, on ignore
@@ -230,4 +230,5 @@
 
     </script>
 </body>
+
 </html>
